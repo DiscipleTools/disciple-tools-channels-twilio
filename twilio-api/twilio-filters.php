@@ -57,29 +57,38 @@ function dt_twilio_sending_channel_send( $params, $args = [] ): bool {
                     $args['content_sid'] = $template_message['content_id'];
                 }
 
-                // Convert placeholder mappings to a JSON content variables string.
+                // Convert placeholder mappings to a JSON content variables string, substituting before encoding so values are escaped.
                 if ( isset( $template_message['ml_msg_placeholder_mappings'] ) ) {
-                    $args['content_variables'] = str_replace(
-                        [
-                            '{{name}}',
-                            '{{link}}',
-                            '{{time}}',
-                            '{{time_relative}}'
-                        ],
-                        [
-                            $placeholders['name'],
-                            $placeholders['link'],
-                            $placeholders['time'],
-                            $placeholders['time_relative']
-                        ],
-                        json_encode( $template_message['ml_msg_placeholder_mappings'] )
-                    );
+                    $content_variables = [];
+                    foreach ( $template_message['ml_msg_placeholder_mappings'] as $variable => $mapping ) {
+                        $content_variables[ $variable ] = str_replace(
+                            [
+                                '{{name}}',
+                                '{{link}}',
+                                '{{time}}',
+                                '{{time_relative}}'
+                            ],
+                            [
+                                $placeholders['name'],
+                                $placeholders['link'],
+                                $placeholders['time'],
+                                $placeholders['time_relative']
+                            ],
+                            $mapping
+                        );
+                    }
+                    $args['content_variables'] = json_encode( $content_variables );
                 }
             }
         }
     }
 
-    return Disciple_Tools_Twilio_API::is_enabled() && Disciple_Tools_Twilio_API::send( $params['user'], $params['message'], $args );
+    if ( !Disciple_Tools_Twilio_API::is_enabled() ) {
+        return false;
+    }
+    $sent = Disciple_Tools_Twilio_API::send( $params['user'], $params['message'], $args );
+
+    return !empty( $sent ) && !is_wp_error( $sent );
 }
 
 /**
