@@ -14,16 +14,6 @@ class Disciple_Tools_Twilio_Rest
 
         register_rest_route(
             $namespace, '/webhook', [
-                'methods'  => 'GET',
-                'callback' => [ $this, 'webhook' ],
-                'permission_callback' => function( WP_REST_Request $request ) {
-                    return true;
-                },
-            ]
-        );
-
-        register_rest_route(
-            $namespace, '/webhook', [
                 'methods'  => 'POST',
                 'callback' => [ $this, 'webhook' ],
                 'permission_callback' => function( WP_REST_Request $request ) {
@@ -42,15 +32,12 @@ class Disciple_Tools_Twilio_Rest
      * @return bool
      */
     public function webhook( WP_REST_Request $request ) {
-        $params = $request->get_params();
-        $params = dt_recursive_sanitize_array( $params );
+        $raw_params = $request->get_body_params();
         $headers = $request->get_headers();
 
-        if ( !isset( $params['From'] ) || !isset( $params['To'] ) || !isset( $params['Body'] ) ) {
+        if ( !isset( $raw_params['From'] ) || !isset( $raw_params['To'] ) || !isset( $raw_params['Body'] ) || !is_string( $raw_params['Body'] ) ) {
             return false;
         }
-
-        $phone_number_location = ( $params['FromCity'] ?? '' ) . ', ' . ( $params['FromState'] ?? '' ) . ', ' . ( $params['FromCountry'] ?? '' ) . ', ' . ( $params['FromZip'] ?? '' );
 
         //validate https://www.twilio.com/docs/usage/webhooks/webhooks-security
         $token = get_option( Disciple_Tools_Twilio_API::$option_twilio_token );
@@ -60,13 +47,28 @@ class Disciple_Tools_Twilio_Rest
         $signature = $headers['x_twilio_signature'][0] ?? '';
         $validator = new RequestValidator( $token );
         $url = get_site_url() . '/wp-json/dt-public/twilio/v1/webhook';
-        if ( !$validator->validate( $signature, $url, $params ) ){
-            return false;
+        // Twilio signs the raw POST fields, so validate before any sanitizing.
+        if ( !$validator->validate( $signature, $url, $raw_params ) ){
+            return new WP_Error( 'invalid_signature', 'Invalid Twilio signature', [ 'status' => 403 ] );
         }
+        $params = dt_recursive_sanitize_array( $raw_params );
+        $params['Body'] = sanitize_textarea_field( $raw_params['Body'] );
+
+        $phone_number_location = ( $params['FromCity'] ?? '' ) . ', ' . ( $params['FromState'] ?? '' ) . ', ' . ( $params['FromCountry'] ?? '' ) . ', ' . ( $params['FromZip'] ?? '' );
 
         $type = str_contains( $params['From'], 'whatsapp' ) ? 'whatsapp' : 'sms';
 
         if ( class_exists( 'DT_Conversations_API' ) ) {
+
+            // Ignore a replayed message that is already stored.
+            $message_sid = $params['MessageSid'] ?? '';
+            if ( !empty( $message_sid ) ){
+                global $wpdb;
+                $already_stored = $wpdb->get_var( $wpdb->prepare( "SELECT comment_id FROM $wpdb->commentmeta WHERE meta_key = 'twilio_message_sid' AND meta_value = %s LIMIT 1", $message_sid ) );
+                if ( !empty( $already_stored ) ){
+                    return true;
+                }
+            }
 
             $conversations_record = DT_Conversations_API::create_or_update_conversation_record(
                 DT_Conversations_API::validate_and_format_phone( $params['From'] ),
@@ -79,6 +81,7 @@ class Disciple_Tools_Twilio_Rest
                 DT_Posts::add_post_comment( 'conversations', $conversations_record['ID'], $body, $type, [
                     'user_id'        => 0,
                     'comment_author' => DT_Conversations_API::validate_and_format_phone( $params['From'] ),
+                    'comment_meta'   => !empty( $message_sid ) ? [ 'twilio_message_sid' => $message_sid ] : [],
                 ], false, true );
 
 
