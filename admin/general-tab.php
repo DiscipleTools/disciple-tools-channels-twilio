@@ -36,7 +36,7 @@ class Disciple_Tools_Channels_Twilio_Tab_General {
             if ( isset( $_POST['twilio_main_col_manage_form_sid'] ) ) {
                 Disciple_Tools_Twilio_API::set_option( Disciple_Tools_Twilio_API::$option_twilio_sid, sanitize_text_field( wp_unslash( $_POST['twilio_main_col_manage_form_sid'] ) ) );
             }
-            if ( isset( $_POST['twilio_main_col_manage_form_token'] ) ) {
+            if ( !empty( $_POST['twilio_main_col_manage_form_token'] ) ) {
                 Disciple_Tools_Twilio_API::set_option( Disciple_Tools_Twilio_API::$option_twilio_token, sanitize_text_field( wp_unslash( $_POST['twilio_main_col_manage_form_token'] ) ) );
             }
             if ( isset( $_POST['twilio_main_col_manage_form_service'] ) ) {
@@ -206,8 +206,9 @@ class Disciple_Tools_Channels_Twilio_Tab_General {
                 </td>
                 <td>
                     <?php $token = Disciple_Tools_Twilio_API::get_option( Disciple_Tools_Twilio_API::$option_twilio_token ); ?>
-                    <input style="min-width: 100%;" type="password" id="twilio_main_col_manage_token"
-                           value="<?php echo esc_attr( ! empty( $token ) ? $token : '' ); ?>"/>
+                    <input style="min-width: 100%;" type="password" id="twilio_main_col_manage_token" autocomplete="new-password"
+                           placeholder="<?php echo esc_attr( ! empty( $token ) ? __( 'Token saved. Enter a new token to replace it.', 'disciple-tools-channels-twilio' ) : '' ); ?>"
+                           value=""/>
                     <br>
                     <input type="checkbox" id="twilio_main_col_manage_token_show">Show Token
                 </td>

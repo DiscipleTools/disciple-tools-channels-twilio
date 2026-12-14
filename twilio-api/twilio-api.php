@@ -209,7 +209,7 @@ class Disciple_Tools_Twilio_API {
                 }
             }
         } catch ( Exception $e ) {
-            dt_write_log( $e );
+            dt_write_log( get_class( $e ) . ': ' . $e->getMessage() );
             return [];
         }
 
@@ -250,7 +250,7 @@ class Disciple_Tools_Twilio_API {
                     }
                 }
             } catch ( Exception $e ) {
-                dt_write_log( $e );
+                dt_write_log( get_class( $e ) . ': ' . $e->getMessage() );
                 return null;
             }
         }
@@ -299,7 +299,7 @@ class Disciple_Tools_Twilio_API {
                     return ( !empty( $approval['status'] ) && in_array( $approval['status'], [ 'received' ] ) );
                 }
             } catch ( Exception $e ) {
-                dt_write_log( $e );
+                dt_write_log( get_class( $e ) . ': ' . $e->getMessage() );
                 return false;
             }
         }
@@ -339,7 +339,7 @@ class Disciple_Tools_Twilio_API {
                 return ! is_wp_error( $response );
 
             } catch ( Exception $e ) {
-                dt_write_log( $e );
+                dt_write_log( get_class( $e ) . ': ' . $e->getMessage() );
                 return false;
             }
         }
@@ -548,7 +548,7 @@ class Disciple_Tools_Twilio_API {
                         // phpcs:enable
 
                     } catch ( Exception $e_numbers ) {
-                        dt_write_log( $e_numbers );
+                        dt_write_log( get_class( $e_numbers ) . ': ' . $e_numbers->getMessage() );
                     }
                 }
 
