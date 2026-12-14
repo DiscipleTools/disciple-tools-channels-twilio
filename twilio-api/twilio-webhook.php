@@ -74,10 +74,12 @@ class Disciple_Tools_Twilio_Rest
             );
             if ( !is_wp_error( $conversations_record ) ){
                 #DT_Posts::add_post_comment( 'conversations', $conversations_record['ID'], $phone_number_location, 'twilio', [], false, true );
-                DT_Posts::add_post_comment( 'conversations', $conversations_record['ID'], $params['Body'], $type, [
+                // Inbound text is untrusted: store it silently and break mention/image markdown so it renders as plain text.
+                $body = str_replace( [ '@[', '![' ], [ '@ [', '! [' ], $params['Body'] );
+                DT_Posts::add_post_comment( 'conversations', $conversations_record['ID'], $body, $type, [
                     'user_id'        => 0,
                     'comment_author' => DT_Conversations_API::validate_and_format_phone( $params['From'] ),
-                ], false, false );
+                ], false, true );
 
 
                 do_action( 'dt_twilio_message_received', $type, $params, $conversations_record['ID'] );
