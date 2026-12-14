@@ -107,7 +107,13 @@ class Disciple_Tools_Twilio_Rest
         if ( is_wp_error( $conversations_record ) ){
             return;
         }
-        $phone = $conversations_record['name'];
+        if ( ( $conversations_record['type']['key'] ?? '' ) !== 'phone' || in_array( $conversations_record['status']['key'] ?? '', [ 'unsubscribed', 'blocked' ], true ) ){
+            return;
+        }
+        $phone = DT_Conversations_API::validate_and_format_phone( $conversations_record['name'] ?? '' );
+        if ( empty( $phone ) ){
+            return;
+        }
         $comment = get_comment( $comment_id );
         $message = $comment->comment_content;
         Disciple_Tools_Twilio_API::send_whatsapp( $phone, $message );
