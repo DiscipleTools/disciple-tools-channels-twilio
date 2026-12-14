@@ -22,7 +22,6 @@ class Disciple_Tools_Channels_Twilio_Tab_Templates {
 
     public function process_scripts(): void {
         dt_theme_enqueue_style( 'material-font-icons-local', 'dt-core/dependencies/mdi/css/materialdesignicons.min.css', [] );
-        wp_enqueue_style( 'material-font-icons', 'https://cdn.jsdelivr.net/npm/@mdi/font@6.6.96/css/materialdesignicons.min.css', [], '6.6.96' );
 
         wp_enqueue_script( 'dt_channels_twilio_templates_script', plugin_dir_url( __FILE__ ) . 'js/templates-tab.js', [
             'jquery',

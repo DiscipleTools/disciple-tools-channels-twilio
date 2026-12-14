@@ -109,8 +109,8 @@ jQuery(function ($) {
 
             if ( status_title && status_text) {
               $(template_status).html(`
-                <span>${ status_title }</span><br>
-                <span style="color: #808080; font-size: 10px;">${ status_text }</span>
+                <span>${ window.lodash.escape( status_title ) }</span><br>
+                <span style="color: #808080; font-size: 10px;">${ window.lodash.escape( status_text ) }</span>
               `);
             }
             break;
@@ -167,7 +167,7 @@ jQuery(function ($) {
                   if ( template_status ) {
                     $(template_status).html(`
                       <span>Successfully Uploaded</span><br>
-                      <span style="color: #808080; font-size: 10px;">${ content_id }</span>
+                      <span style="color: #808080; font-size: 10px;">${ window.lodash.escape( content_id ) }</span>
                     `);
                   }
                 }
