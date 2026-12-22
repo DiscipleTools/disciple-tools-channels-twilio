@@ -36,6 +36,7 @@ abstract class CallOptions
      * @param string $recordingChannels The number of channels in the final recording. Can be: `mono` or `dual`. The default is `mono`. `mono` records both legs of the call in a single channel of the recording file. `dual` records each leg to a separate channel of the recording file. The first channel of a dual-channel recording contains the parent call and the second channel contains the child call.
      * @param string $recordingStatusCallback The URL that we call when the recording is available to be accessed.
      * @param string $recordingStatusCallbackMethod The HTTP method we should use when calling the `recording_status_callback` URL. Can be: `GET` or `POST` and the default is `POST`.
+     * @param string $recordingConfigurationId The identifier of the configuration to be used when creating and processing the recording
      * @param string $sipAuthUsername The username used to authenticate the caller making a SIP call.
      * @param string $sipAuthPassword The password required to authenticate the user account specified in `sip_auth_username`.
      * @param string $machineDetection Whether to detect if a human, answering machine, or fax has picked up the call. Can be: `Enable` or `DetectMessageEnd`. Use `Enable` if you would like us to return `AnsweredBy` as soon as the called party is identified. Use `DetectMessageEnd`, if you would like to leave a message on an answering machine. If `send_digits` is provided, this parameter is ignored. For more information, see [Answering Machine Detection](https://www.twilio.com/docs/voice/answering-machine-detection).
@@ -43,12 +44,14 @@ abstract class CallOptions
      * @param string[] $recordingStatusCallbackEvent The recording status events that will trigger calls to the URL specified in `recording_status_callback`. Can be: `in-progress`, `completed` and `absent`. Defaults to `completed`. Separate  multiple values with a space.
      * @param string $trim Whether to trim any leading and trailing silence from the recording. Can be: `trim-silence` or `do-not-trim` and the default is `trim-silence`.
      * @param string $callerId The phone number, SIP address, or Client identifier that made this call. Phone numbers are in [E.164 format](https://wwnw.twilio.com/docs/glossary/what-e164) (e.g., +16175551212). SIP addresses are formatted as `name@company.com`.
+     * @param string $callerDisplayName The name that populates the display name in the From header. Must be between 2 and 255 characters after leading and trailing whitespace is removed, and cannot contain control characters or unpaired surrogates. An empty value is treated as not provided. Only applicable for calls to a SIP address; an invalid value returns a 400 error.
      * @param int $machineDetectionSpeechThreshold The number of milliseconds that is used as the measuring stick for the length of the speech activity, where durations lower than this value will be interpreted as a human and longer than this value as a machine. Possible Values: 1000-6000. Default: 2400.
      * @param int $machineDetectionSpeechEndThreshold The number of milliseconds of silence after speech activity at which point the speech activity is considered complete. Possible Values: 500-5000. Default: 1200.
      * @param int $machineDetectionSilenceTimeout The number of milliseconds of initial silence after which an `unknown` AnsweredBy result will be returned. Possible Values: 2000-10000. Default: 5000.
      * @param string $asyncAmd Select whether to perform answering machine detection in the background. Default, blocks the execution of the call until Answering Machine Detection is completed. Can be: `true` or `false`.
      * @param string $asyncAmdStatusCallback The URL that we should call using the `async_amd_status_callback_method` to notify customer application whether the call was answered by human, machine or fax.
      * @param string $asyncAmdStatusCallbackMethod The HTTP method we should use when calling the `async_amd_status_callback` URL. Can be: `GET` or `POST` and the default is `POST`.
+     * @param string $passports The STIR/SHAKEN passport for this call, provided as a base64 encoded string. Multiple passports (at max 5) are comma separated and provided as base64 encoded string
      * @param string $byoc The SID of a BYOC (Bring Your Own Carrier) trunk to route this call with. Note that `byoc` is only meaningful when `to` is a phone number; it will otherwise be ignored. (Beta)
      * @param string $callReason The Reason for the outgoing call. Use it to specify the purpose of the call that is presented on the called party's phone. (Branded Calls Beta)
      * @param string $callToken A token string needed to invoke a forwarded call. A call_token is generated when an incoming call is received on a Twilio number. Pass an incoming call's call_token value to a forwarded call via the call_token parameter when creating a new call. A forwarded call should bear the same CallerID of the original incoming call.
@@ -74,6 +77,7 @@ abstract class CallOptions
         string $recordingChannels = Values::NONE,
         string $recordingStatusCallback = Values::NONE,
         string $recordingStatusCallbackMethod = Values::NONE,
+        string $recordingConfigurationId = Values::NONE,
         string $sipAuthUsername = Values::NONE,
         string $sipAuthPassword = Values::NONE,
         string $machineDetection = Values::NONE,
@@ -81,12 +85,14 @@ abstract class CallOptions
         array $recordingStatusCallbackEvent = Values::ARRAY_NONE,
         string $trim = Values::NONE,
         string $callerId = Values::NONE,
+        string $callerDisplayName = Values::NONE,
         int $machineDetectionSpeechThreshold = Values::INT_NONE,
         int $machineDetectionSpeechEndThreshold = Values::INT_NONE,
         int $machineDetectionSilenceTimeout = Values::INT_NONE,
         string $asyncAmd = Values::NONE,
         string $asyncAmdStatusCallback = Values::NONE,
         string $asyncAmdStatusCallbackMethod = Values::NONE,
+        string $passports = Values::NONE,
         string $byoc = Values::NONE,
         string $callReason = Values::NONE,
         string $callToken = Values::NONE,
@@ -112,6 +118,7 @@ abstract class CallOptions
             $recordingChannels,
             $recordingStatusCallback,
             $recordingStatusCallbackMethod,
+            $recordingConfigurationId,
             $sipAuthUsername,
             $sipAuthPassword,
             $machineDetection,
@@ -119,12 +126,14 @@ abstract class CallOptions
             $recordingStatusCallbackEvent,
             $trim,
             $callerId,
+            $callerDisplayName,
             $machineDetectionSpeechThreshold,
             $machineDetectionSpeechEndThreshold,
             $machineDetectionSilenceTimeout,
             $asyncAmd,
             $asyncAmdStatusCallback,
             $asyncAmdStatusCallbackMethod,
+            $passports,
             $byoc,
             $callReason,
             $callToken,
@@ -141,12 +150,12 @@ abstract class CallOptions
      * @param string $from Only include calls from this phone number, SIP address, Client identifier or SIM SID.
      * @param string $parentCallSid Only include calls spawned by calls with this SID.
      * @param string $status The status of the calls to include. Can be: `queued`, `ringing`, `in-progress`, `canceled`, `completed`, `failed`, `busy`, or `no-answer`.
-     * @param string $startTimeBefore Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
-     * @param string $startTime Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
-     * @param string $startTimeAfter Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
-     * @param string $endTimeBefore Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
-     * @param string $endTime Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
-     * @param string $endTimeAfter Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
+     * @param string $startTimeBefore Only include calls that started before this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started before this date.
+     * @param string $startTime Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date.
+     * @param string $startTimeAfter Only include calls that started on or after this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on or after this date.
+     * @param string $endTimeBefore Only include calls that ended before this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended before this date.
+     * @param string $endTime Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date.
+     * @param string $endTimeAfter Only include calls that ended on or after this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on or after this date.
      * @return ReadCallOptions Options builder
      */
     public static function read(
@@ -237,6 +246,7 @@ class CreateCallOptions extends Options
      * @param string $recordingChannels The number of channels in the final recording. Can be: `mono` or `dual`. The default is `mono`. `mono` records both legs of the call in a single channel of the recording file. `dual` records each leg to a separate channel of the recording file. The first channel of a dual-channel recording contains the parent call and the second channel contains the child call.
      * @param string $recordingStatusCallback The URL that we call when the recording is available to be accessed.
      * @param string $recordingStatusCallbackMethod The HTTP method we should use when calling the `recording_status_callback` URL. Can be: `GET` or `POST` and the default is `POST`.
+     * @param string $recordingConfigurationId The identifier of the configuration to be used when creating and processing the recording
      * @param string $sipAuthUsername The username used to authenticate the caller making a SIP call.
      * @param string $sipAuthPassword The password required to authenticate the user account specified in `sip_auth_username`.
      * @param string $machineDetection Whether to detect if a human, answering machine, or fax has picked up the call. Can be: `Enable` or `DetectMessageEnd`. Use `Enable` if you would like us to return `AnsweredBy` as soon as the called party is identified. Use `DetectMessageEnd`, if you would like to leave a message on an answering machine. If `send_digits` is provided, this parameter is ignored. For more information, see [Answering Machine Detection](https://www.twilio.com/docs/voice/answering-machine-detection).
@@ -244,12 +254,14 @@ class CreateCallOptions extends Options
      * @param string[] $recordingStatusCallbackEvent The recording status events that will trigger calls to the URL specified in `recording_status_callback`. Can be: `in-progress`, `completed` and `absent`. Defaults to `completed`. Separate  multiple values with a space.
      * @param string $trim Whether to trim any leading and trailing silence from the recording. Can be: `trim-silence` or `do-not-trim` and the default is `trim-silence`.
      * @param string $callerId The phone number, SIP address, or Client identifier that made this call. Phone numbers are in [E.164 format](https://wwnw.twilio.com/docs/glossary/what-e164) (e.g., +16175551212). SIP addresses are formatted as `name@company.com`.
+     * @param string $callerDisplayName The name that populates the display name in the From header. Must be between 2 and 255 characters after leading and trailing whitespace is removed, and cannot contain control characters or unpaired surrogates. An empty value is treated as not provided. Only applicable for calls to a SIP address; an invalid value returns a 400 error.
      * @param int $machineDetectionSpeechThreshold The number of milliseconds that is used as the measuring stick for the length of the speech activity, where durations lower than this value will be interpreted as a human and longer than this value as a machine. Possible Values: 1000-6000. Default: 2400.
      * @param int $machineDetectionSpeechEndThreshold The number of milliseconds of silence after speech activity at which point the speech activity is considered complete. Possible Values: 500-5000. Default: 1200.
      * @param int $machineDetectionSilenceTimeout The number of milliseconds of initial silence after which an `unknown` AnsweredBy result will be returned. Possible Values: 2000-10000. Default: 5000.
      * @param string $asyncAmd Select whether to perform answering machine detection in the background. Default, blocks the execution of the call until Answering Machine Detection is completed. Can be: `true` or `false`.
      * @param string $asyncAmdStatusCallback The URL that we should call using the `async_amd_status_callback_method` to notify customer application whether the call was answered by human, machine or fax.
      * @param string $asyncAmdStatusCallbackMethod The HTTP method we should use when calling the `async_amd_status_callback` URL. Can be: `GET` or `POST` and the default is `POST`.
+     * @param string $passports The STIR/SHAKEN passport for this call, provided as a base64 encoded string. Multiple passports (at max 5) are comma separated and provided as base64 encoded string
      * @param string $byoc The SID of a BYOC (Bring Your Own Carrier) trunk to route this call with. Note that `byoc` is only meaningful when `to` is a phone number; it will otherwise be ignored. (Beta)
      * @param string $callReason The Reason for the outgoing call. Use it to specify the purpose of the call that is presented on the called party's phone. (Branded Calls Beta)
      * @param string $callToken A token string needed to invoke a forwarded call. A call_token is generated when an incoming call is received on a Twilio number. Pass an incoming call's call_token value to a forwarded call via the call_token parameter when creating a new call. A forwarded call should bear the same CallerID of the original incoming call.
@@ -274,6 +286,7 @@ class CreateCallOptions extends Options
         string $recordingChannels = Values::NONE,
         string $recordingStatusCallback = Values::NONE,
         string $recordingStatusCallbackMethod = Values::NONE,
+        string $recordingConfigurationId = Values::NONE,
         string $sipAuthUsername = Values::NONE,
         string $sipAuthPassword = Values::NONE,
         string $machineDetection = Values::NONE,
@@ -281,12 +294,14 @@ class CreateCallOptions extends Options
         array $recordingStatusCallbackEvent = Values::ARRAY_NONE,
         string $trim = Values::NONE,
         string $callerId = Values::NONE,
+        string $callerDisplayName = Values::NONE,
         int $machineDetectionSpeechThreshold = Values::INT_NONE,
         int $machineDetectionSpeechEndThreshold = Values::INT_NONE,
         int $machineDetectionSilenceTimeout = Values::INT_NONE,
         string $asyncAmd = Values::NONE,
         string $asyncAmdStatusCallback = Values::NONE,
         string $asyncAmdStatusCallbackMethod = Values::NONE,
+        string $passports = Values::NONE,
         string $byoc = Values::NONE,
         string $callReason = Values::NONE,
         string $callToken = Values::NONE,
@@ -310,6 +325,7 @@ class CreateCallOptions extends Options
         $this->options['recordingChannels'] = $recordingChannels;
         $this->options['recordingStatusCallback'] = $recordingStatusCallback;
         $this->options['recordingStatusCallbackMethod'] = $recordingStatusCallbackMethod;
+        $this->options['recordingConfigurationId'] = $recordingConfigurationId;
         $this->options['sipAuthUsername'] = $sipAuthUsername;
         $this->options['sipAuthPassword'] = $sipAuthPassword;
         $this->options['machineDetection'] = $machineDetection;
@@ -317,12 +333,14 @@ class CreateCallOptions extends Options
         $this->options['recordingStatusCallbackEvent'] = $recordingStatusCallbackEvent;
         $this->options['trim'] = $trim;
         $this->options['callerId'] = $callerId;
+        $this->options['callerDisplayName'] = $callerDisplayName;
         $this->options['machineDetectionSpeechThreshold'] = $machineDetectionSpeechThreshold;
         $this->options['machineDetectionSpeechEndThreshold'] = $machineDetectionSpeechEndThreshold;
         $this->options['machineDetectionSilenceTimeout'] = $machineDetectionSilenceTimeout;
         $this->options['asyncAmd'] = $asyncAmd;
         $this->options['asyncAmdStatusCallback'] = $asyncAmdStatusCallback;
         $this->options['asyncAmdStatusCallbackMethod'] = $asyncAmdStatusCallbackMethod;
+        $this->options['passports'] = $passports;
         $this->options['byoc'] = $byoc;
         $this->options['callReason'] = $callReason;
         $this->options['callToken'] = $callToken;
@@ -512,6 +530,18 @@ class CreateCallOptions extends Options
     }
 
     /**
+     * The identifier of the configuration to be used when creating and processing the recording
+     *
+     * @param string $recordingConfigurationId The identifier of the configuration to be used when creating and processing the recording
+     * @return $this Fluent Builder
+     */
+    public function setRecordingConfigurationId(string $recordingConfigurationId): self
+    {
+        $this->options['recordingConfigurationId'] = $recordingConfigurationId;
+        return $this;
+    }
+
+    /**
      * The username used to authenticate the caller making a SIP call.
      *
      * @param string $sipAuthUsername The username used to authenticate the caller making a SIP call.
@@ -596,6 +626,18 @@ class CreateCallOptions extends Options
     }
 
     /**
+     * The name that populates the display name in the From header. Must be between 2 and 255 characters after leading and trailing whitespace is removed, and cannot contain control characters or unpaired surrogates. An empty value is treated as not provided. Only applicable for calls to a SIP address; an invalid value returns a 400 error.
+     *
+     * @param string $callerDisplayName The name that populates the display name in the From header. Must be between 2 and 255 characters after leading and trailing whitespace is removed, and cannot contain control characters or unpaired surrogates. An empty value is treated as not provided. Only applicable for calls to a SIP address; an invalid value returns a 400 error.
+     * @return $this Fluent Builder
+     */
+    public function setCallerDisplayName(string $callerDisplayName): self
+    {
+        $this->options['callerDisplayName'] = $callerDisplayName;
+        return $this;
+    }
+
+    /**
      * The number of milliseconds that is used as the measuring stick for the length of the speech activity, where durations lower than this value will be interpreted as a human and longer than this value as a machine. Possible Values: 1000-6000. Default: 2400.
      *
      * @param int $machineDetectionSpeechThreshold The number of milliseconds that is used as the measuring stick for the length of the speech activity, where durations lower than this value will be interpreted as a human and longer than this value as a machine. Possible Values: 1000-6000. Default: 2400.
@@ -664,6 +706,18 @@ class CreateCallOptions extends Options
     public function setAsyncAmdStatusCallbackMethod(string $asyncAmdStatusCallbackMethod): self
     {
         $this->options['asyncAmdStatusCallbackMethod'] = $asyncAmdStatusCallbackMethod;
+        return $this;
+    }
+
+    /**
+     * The STIR/SHAKEN passport for this call, provided as a base64 encoded string. Multiple passports (at max 5) are comma separated and provided as base64 encoded string
+     *
+     * @param string $passports The STIR/SHAKEN passport for this call, provided as a base64 encoded string. Multiple passports (at max 5) are comma separated and provided as base64 encoded string
+     * @return $this Fluent Builder
+     */
+    public function setPassports(string $passports): self
+    {
+        $this->options['passports'] = $passports;
         return $this;
     }
 
@@ -760,12 +814,12 @@ class ReadCallOptions extends Options
      * @param string $from Only include calls from this phone number, SIP address, Client identifier or SIM SID.
      * @param string $parentCallSid Only include calls spawned by calls with this SID.
      * @param string $status The status of the calls to include. Can be: `queued`, `ringing`, `in-progress`, `canceled`, `completed`, `failed`, `busy`, or `no-answer`.
-     * @param string $startTimeBefore Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
-     * @param string $startTime Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
-     * @param string $startTimeAfter Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
-     * @param string $endTimeBefore Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
-     * @param string $endTime Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
-     * @param string $endTimeAfter Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
+     * @param string $startTimeBefore Only include calls that started before this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started before this date.
+     * @param string $startTime Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date.
+     * @param string $startTimeAfter Only include calls that started on or after this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on or after this date.
+     * @param string $endTimeBefore Only include calls that ended before this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended before this date.
+     * @param string $endTime Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date.
+     * @param string $endTimeAfter Only include calls that ended on or after this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on or after this date.
      */
     public function __construct(
         
@@ -842,9 +896,9 @@ class ReadCallOptions extends Options
     }
 
     /**
-     * Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
+     * Only include calls that started before this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started before this date.
      *
-     * @param string $startTimeBefore Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
+     * @param string $startTimeBefore Only include calls that started before this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started before this date.
      * @return $this Fluent Builder
      */
     public function setStartTimeBefore(string $startTimeBefore): self
@@ -854,9 +908,9 @@ class ReadCallOptions extends Options
     }
 
     /**
-     * Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
+     * Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date.
      *
-     * @param string $startTime Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
+     * @param string $startTime Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date.
      * @return $this Fluent Builder
      */
     public function setStartTime(string $startTime): self
@@ -866,9 +920,9 @@ class ReadCallOptions extends Options
     }
 
     /**
-     * Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
+     * Only include calls that started on or after this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on or after this date.
      *
-     * @param string $startTimeAfter Only include calls that started on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on this date. You can also specify an inequality, such as `StartTime<=YYYY-MM-DD`, to read calls that started on or before midnight of this date, and `StartTime>=YYYY-MM-DD` to read calls that started on or after midnight of this date.
+     * @param string $startTimeAfter Only include calls that started on or after this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that started on or after this date.
      * @return $this Fluent Builder
      */
     public function setStartTimeAfter(string $startTimeAfter): self
@@ -878,9 +932,9 @@ class ReadCallOptions extends Options
     }
 
     /**
-     * Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
+     * Only include calls that ended before this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended before this date.
      *
-     * @param string $endTimeBefore Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
+     * @param string $endTimeBefore Only include calls that ended before this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended before this date.
      * @return $this Fluent Builder
      */
     public function setEndTimeBefore(string $endTimeBefore): self
@@ -890,9 +944,9 @@ class ReadCallOptions extends Options
     }
 
     /**
-     * Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
+     * Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date.
      *
-     * @param string $endTime Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
+     * @param string $endTime Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date.
      * @return $this Fluent Builder
      */
     public function setEndTime(string $endTime): self
@@ -902,9 +956,9 @@ class ReadCallOptions extends Options
     }
 
     /**
-     * Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
+     * Only include calls that ended on or after this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on or after this date.
      *
-     * @param string $endTimeAfter Only include calls that ended on this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on this date. You can also specify an inequality, such as `EndTime<=YYYY-MM-DD`, to read calls that ended on or before midnight of this date, and `EndTime>=YYYY-MM-DD` to read calls that ended on or after midnight of this date.
+     * @param string $endTimeAfter Only include calls that ended on or after this date. Specify a date as `YYYY-MM-DD` in UTC, for example: `2009-07-06`, to read only calls that ended on or after this date.
      * @return $this Fluent Builder
      */
     public function setEndTimeAfter(string $endTimeAfter): self

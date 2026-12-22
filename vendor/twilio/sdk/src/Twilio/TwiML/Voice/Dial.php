@@ -83,7 +83,7 @@ class Dial extends TwiML {
      * @param array $attributes Optional attributes
      * @return Sip Child element.
      */
-    public function sip($sipUrl, $attributes = []): Sip {
+    public function sip($sipUrl = null, $attributes = []): Sip {
         return $this->nest(new Sip($sipUrl, $attributes));
     }
 
@@ -164,6 +164,15 @@ class Dial extends TwiML {
     }
 
     /**
+     * Add CallerDisplayName attribute.
+     *
+     * @param string $callerDisplayName Display name to show in the SIP From header
+     */
+    public function setCallerDisplayName($callerDisplayName): self {
+        return $this->setAttribute('callerDisplayName', $callerDisplayName);
+    }
+
+    /**
      * Add Record attribute.
      *
      * @param string $record Record the call
@@ -188,6 +197,15 @@ class Dial extends TwiML {
      */
     public function setRecordingStatusCallback($recordingStatusCallback): self {
         return $this->setAttribute('recordingStatusCallback', $recordingStatusCallback);
+    }
+
+    /**
+     * Add RecordingConfigurationId attribute.
+     *
+     * @param string $recordingConfigurationId Configuration for the recording
+     */
+    public function setRecordingConfigurationId($recordingConfigurationId): self {
+        return $this->setAttribute('recordingConfigurationId', $recordingConfigurationId);
     }
 
     /**
@@ -278,5 +296,15 @@ class Dial extends TwiML {
      */
     public function setEvents($events): self {
         return $this->setAttribute('events', $events);
+    }
+
+    /**
+     * Add Passports attribute.
+     *
+     * @param string $passports Base64-encoded comma-separated identity passports
+     *                          (e.g. shaken, div)
+     */
+    public function setPassports($passports): self {
+        return $this->setAttribute('passports', $passports);
     }
 }

@@ -21,6 +21,8 @@ use Twilio\ListResource;
 use Twilio\Options;
 use Twilio\Values;
 use Twilio\Version;
+use Twilio\Http\Response;
+use Twilio\Metadata\ResourceMetadata;
 
 
 class TokenList extends ListResource
@@ -38,20 +40,21 @@ class TokenList extends ListResource
         // Path Solution
         $this->solution = [
         ];
-
         $this->uri = '/token';
     }
 
     /**
-     * Create the TokenInstance
+     * Helper function for Create
      *
+     * @param string $grantType Grant type is a credential representing resource owner's authorization which can be used by client to obtain access token.
+     
      * @param array|Options $options Optional Arguments
-     * @return TokenInstance Created TokenInstance
+     * @return Response Created Response
      * @throws TwilioException When an HTTP error occurs.
      */
-    public function create(array $options = []): TokenInstance
+    private function _create(string $grantType, array $options = []): Response
     {
-
+        
         $options = new Values($options);
 
         $params = Values::of([
@@ -61,7 +64,7 @@ class TokenList extends ListResource
 
         $data = Values::of([
             'grant_type' =>
-                $options['grantType'],
+                $grantType,
             'client_id' =>
                 $options['clientId'],
             'client_secret' =>
@@ -76,14 +79,54 @@ class TokenList extends ListResource
                 $options['refreshToken'],
             'scope' =>
                 $options['scope'],
+            'code_verifier' =>
+                $options['codeVerifier'],
         ]);
 
         $headers = Values::of(['Content-Type' => 'application/x-www-form-urlencoded', 'Accept' => 'application/json' ]);
-        $payload = $this->version->create('POST', $this->uri, $params, $data, $headers);
+        return $this->version->handleRequest('POST', $this->uri, $params, $data, $headers, "create");
+    }
 
+    /**
+     * Create the TokenInstance
+     *
+     * @param string $grantType Grant type is a credential representing resource owner's authorization which can be used by client to obtain access token.
+     
+     * @param array|Options $options Optional Arguments
+     * @return TokenInstance Created TokenInstance
+     * @throws TwilioException When an HTTP error occurs.
+     */
+    public function create(string $grantType, array $options = []): TokenInstance
+    {
+        $response = $this->_create( $grantType, $options);
         return new TokenInstance(
             $this->version,
-            $payload
+            $response->getContent()
+        );
+        
+    }
+
+    /**
+     * Create the TokenInstance with Metadata
+     *
+     * @param string $grantType Grant type is a credential representing resource owner's authorization which can be used by client to obtain access token.
+     
+     * @param array|Options $options Optional Arguments
+     * @return ResourceMetadata The Created Resource with Metadata
+     * @throws TwilioException When an HTTP error occurs.
+     */
+    public function createWithMetadata(string $grantType, array $options = []): ResourceMetadata
+    {
+        $response = $this->_create( $grantType, $options);
+        $resource = new TokenInstance(
+                        $this->version,
+                        $response->getContent()
+                    );
+        
+        return new ResourceMetadata(
+            $resource,
+            $response->getStatusCode(),
+            $response->getHeaders()
         );
     }
 

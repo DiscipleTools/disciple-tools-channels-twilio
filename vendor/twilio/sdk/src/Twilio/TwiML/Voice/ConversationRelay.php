@@ -32,6 +32,15 @@ class ConversationRelay extends TwiML {
     }
 
     /**
+     * Add Failover child.
+     *
+     * @return Failover Child element.
+     */
+    public function failover(): Failover {
+        return $this->nest(new Failover());
+    }
+
+    /**
      * Add Parameter child.
      *
      * @param array $attributes Optional attributes
@@ -253,5 +262,214 @@ class ConversationRelay extends TwiML {
      */
     public function setDebug($debug): self {
         return $this->setAttribute('debug', $debug);
+    }
+
+    /**
+     * Add Backgroundnoisereduction attribute.
+     *
+     * @param string $backgroundnoisereduction This parameters enables background
+     *                                         noise filtering on the audio stream
+     *                                         before it reaches the STT engine,
+     *                                         improving transcription accuracy in
+     *                                         noisy environments
+     */
+    public function setBackgroundnoisereduction($backgroundnoisereduction): self {
+        return $this->setAttribute('backgroundnoisereduction', $backgroundnoisereduction);
+    }
+
+    /**
+     * Add Speechtimeout attribute.
+     *
+     * @param string $speechtimeout Set the duration of silence that indicates the
+     *                              end of speech
+     */
+    public function setSpeechtimeout($speechtimeout): self {
+        return $this->setAttribute('speechtimeout', $speechtimeout);
+    }
+
+    /**
+     * Add Deepgramsmartformat attribute.
+     *
+     * @param string $deepgramsmartformat This parameter enables Deepgram's smart
+     *                                    formatting feature, which automatically
+     *                                    applies punctuation, capitalization, and
+     *                                    formatting (e.g. numbers, dates,
+     *                                    currency) to transcripts
+     */
+    public function setDeepgramsmartformat($deepgramsmartformat): self {
+        return $this->setAttribute('deepgramsmartformat', $deepgramsmartformat);
+    }
+
+    /**
+     * Add Ignorebackchannel attribute.
+     *
+     * @param string $ignorebackchannel This parameter brief caller acknowledgments
+     *                                  (e.g. "yeah", "uh-huh") are ignored and
+     *                                  will not interrupt the agent while it is
+     *                                  speaking.
+     */
+    public function setIgnorebackchannel($ignorebackchannel): self {
+        return $this->setAttribute('ignorebackchannel', $ignorebackchannel);
+    }
+
+    /**
+     * Add Events attribute.
+     *
+     * @param string $events This parameter allows you to enable event subscriptions
+     */
+    public function setEvents($events): self {
+        return $this->setAttribute('events', $events);
+    }
+
+    /**
+     * Add PartialPromptOnHangup attribute.
+     *
+     * @param bool $partialPromptOnHangup Whether the in-progress partial
+     *                                    transcript should be reported as a prompt
+     *                                    when the call hangs up
+     */
+    public function setPartialPromptOnHangup($partialPromptOnHangup): self {
+        return $this->setAttribute('partialPromptOnHangup', $partialPromptOnHangup);
+    }
+
+    /**
+     * Add EagerEotThreshold attribute.
+     *
+     * @param string $eagerEotThreshold Eager end-of-turn confidence threshold,
+     *                                  which fires before the end-of-turn
+     *                                  threshold. The value can be between 0.3 and
+     *                                  0.9
+     */
+    public function setEagerEotThreshold($eagerEotThreshold): self {
+        return $this->setAttribute('eagerEotThreshold', $eagerEotThreshold);
+    }
+
+    /**
+     * Add AsrSmartFormat attribute.
+     *
+     * @param bool $asrSmartFormat Whether smart formatting should be applied to
+     *                             transcripts. Takes precedence over
+     *                             deepgramSmartFormat
+     */
+    public function setAsrSmartFormat($asrSmartFormat): self {
+        return $this->setAttribute('asrSmartFormat', $asrSmartFormat);
+    }
+
+    /**
+     * Add TtsTextNormalization attribute.
+     *
+     * @param string $ttsTextNormalization Text normalization for text-to-speech.
+     *                                     The value can be auto, on, or off. Takes
+     *                                     precedence over
+     *                                     elevenlabsTextNormalization
+     */
+    public function setTtsTextNormalization($ttsTextNormalization): self {
+        return $this->setAttribute('ttsTextNormalization', $ttsTextNormalization);
+    }
+
+    /**
+     * Add TtsLanguageTextNormalization attribute.
+     *
+     * @param bool $ttsLanguageTextNormalization Whether language-specific text
+     *                                           normalization should be applied
+     *                                           for text-to-speech
+     */
+    public function setTtsLanguageTextNormalization($ttsLanguageTextNormalization): self {
+        return $this->setAttribute('ttsLanguageTextNormalization', $ttsLanguageTextNormalization);
+    }
+
+    /**
+     * Add ElevenlabsLanguageTextNormalization attribute.
+     *
+     * @param bool $elevenlabsLanguageTextNormalization Legacy alias of
+     *                                                  ttsLanguageTextNormalization
+     */
+    public function setElevenlabsLanguageTextNormalization($elevenlabsLanguageTextNormalization): self {
+        return $this->setAttribute('elevenlabsLanguageTextNormalization', $elevenlabsLanguageTextNormalization);
+    }
+
+    /**
+     * Add IncludeInPrompt attribute.
+     *
+     * @param string $includeInPrompt Extra fields to be included in prompt
+     *                                messages. The value can be turn-state or
+     *                                prompt-segments
+     */
+    public function setIncludeInPrompt($includeInPrompt): self {
+        return $this->setAttribute('includeInPrompt', $includeInPrompt);
+    }
+
+    /**
+     * Add CustomerName attribute.
+     *
+     * @param string $customerName Customer name sent to Conversations and
+     *                             Conversational Intelligence. Defaults to the
+     *                             caller ID
+     */
+    public function setCustomerName($customerName): self {
+        return $this->setAttribute('customerName', $customerName);
+    }
+
+    /**
+     * Add ApplicationReconnect attribute.
+     *
+     * @param bool $applicationReconnect Whether the WebSocket connection to the
+     *                                   application should be reconnected if it
+     *                                   drops during the call. Defaults to false
+     */
+    public function setApplicationReconnect($applicationReconnect): self {
+        return $this->setAttribute('applicationReconnect', $applicationReconnect);
+    }
+
+    /**
+     * Add EchoPromptFiltering attribute.
+     *
+     * @param bool $echoPromptFiltering Whether transcripts that echo the agent's
+     *                                  own text-to-speech should be dropped.
+     *                                  Defaults to false
+     */
+    public function setEchoPromptFiltering($echoPromptFiltering): self {
+        return $this->setAttribute('echoPromptFiltering', $echoPromptFiltering);
+    }
+
+    /**
+     * Add TurnDetection attribute.
+     *
+     * @param bool $turnDetection Whether turn detection should be used to decide
+     *                            when the caller has finished speaking. Defaults
+     *                            to false
+     */
+    public function setTurnDetection($turnDetection): self {
+        return $this->setAttribute('turnDetection', $turnDetection);
+    }
+
+    /**
+     * Add ConversationId attribute.
+     *
+     * @param string $conversationId The ID of the Conversation
+     */
+    public function setConversationId($conversationId): self {
+        return $this->setAttribute('conversationId', $conversationId);
+    }
+
+    /**
+     * Add ConversationConfiguration attribute.
+     *
+     * @param string $conversationConfiguration The ID or the unique name of the
+     *                                          Conversation configuration to be
+     *                                          used
+     */
+    public function setConversationConfiguration($conversationConfiguration): self {
+        return $this->setAttribute('conversationConfiguration', $conversationConfiguration);
+    }
+
+    /**
+     * Add TurnMinSilence attribute.
+     *
+     * @param string $turnMinSilence Minimum duration of silence that indicates the
+     *                               end of a turn
+     */
+    public function setTurnMinSilence($turnMinSilence): self {
+        return $this->setAttribute('turnMinSilence', $turnMinSilence);
     }
 }

@@ -3,3 +3,4 @@ vendor/*
 !vendor/composer
 !vendor/twilio
 composer.lock
+vendor/twilio/sdk/phpdox.phar

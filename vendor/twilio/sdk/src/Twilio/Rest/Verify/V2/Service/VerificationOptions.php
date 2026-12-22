@@ -22,7 +22,7 @@ abstract class VerificationOptions
 {
     /**
      * @param string $customFriendlyName A custom user defined friendly name that overwrites the existing one in the verification message
-     * @param string $customMessage The text of a custom message to use for the verification.
+     * @param string $customMessage The text of a custom message to use for the verification [DEPRECATED].
      * @param string $sendDigits The digits to send after a phone call is answered, for example, to dial an extension. For more information, see the Programmable Voice documentation of [sendDigits](https://www.twilio.com/docs/voice/twiml/number#attributes-sendDigits).
      * @param string $locale Locale will automatically resolve based on phone number country code for SMS, WhatsApp, and call channel verifications. It will fallback to English or the template’s default translation if the selected translation is not available. This parameter will override the automatic locale resolution. [See supported languages and more information here](https://www.twilio.com/docs/verify/supported-languages).
      * @param string $customCode A pre-generated code to use for verification. The code can be between 4 and 10 characters, inclusive.
@@ -31,12 +31,14 @@ abstract class VerificationOptions
      * @param array $rateLimits The custom key-value pairs of Programmable Rate Limits. Keys correspond to `unique_name` fields defined when [creating your Rate Limit](https://www.twilio.com/docs/verify/api/service-rate-limits). Associated value pairs represent values in the request that you are rate limiting on. You may include multiple Rate Limit values in each request.
      * @param array $channelConfiguration [`email`](https://www.twilio.com/docs/verify/email) channel configuration in json format. The fields 'from' and 'from_name' are optional but if included the 'from' field must have a valid email address.
      * @param string $appHash Your [App Hash](https://developers.google.com/identity/sms-retriever/verify#computing_your_apps_hash_string) to be appended at the end of your verification SMS body. Applies only to SMS. Example SMS body: `<#> Your AppName verification code is: 1234 He42w354ol9`.
-     * @param string $templateSid The message [template](https://www.twilio.com/docs/verify/api/templates). If provided, will override the default template for the Service. SMS and Voice channels only.
+     * @param string $templateSid The message [template](https://www.twilio.com/docs/verify/api/templates). If provided, will override the default template for the Service. SMS and Voice channels only. If the `Templates` parameter is also provided, `Templates` takes precedence over this parameter.
      * @param string $templateCustomSubstitutions A stringified JSON object in which the keys are the template's special variables and the values are the variables substitutions.
+     * @param string $templates A stringified JSON array of template entries, ordered by preference. Each entry is an object with the following fields: `sid` (string, required, matching `^HJ[0-9a-fA-F]{32}$`) — the SID of the message [template](https://www.twilio.com/docs/verify/api/templates) to apply; and `substitutions` (object, optional) — a key-value map in which the keys are the template's special variables and the values are their substitution values. The array may contain up to 10 entries. If provided, `Templates` takes precedence over `TemplateSid` and `TemplateCustomSubstitutions`.
      * @param string $deviceIp Strongly encouraged if using the auto channel. The IP address of the client's device. If provided, it has to be a valid IPv4 or IPv6 address.
      * @param bool $enableSnaClientToken An optional Boolean value to indicate the requirement of sna client token in the SNA URL invocation response for added security. This token must match in the Verification Check request to confirm phone number verification.
      * @param string $riskCheck
-     * @param string $tags A string containing a JSON map of key value pairs of tags to be recorded as metadata for the message. The object may contain up to 10 tags. Keys and values can each be up to 128 characters in length.
+     * @param string $tags A string containing a JSON map of key value pairs of tags to be recorded as metadata for the message. The tags will also be included as part of the verification and message status event type payloads. The object may contain up to 10 tags. Keys and values can each be up to 128 characters in length. **This value should not contain PII.**
+     * @param string $riskTelemetryId The device telemetry identifier produced by the Twilio device fingerprinting SDK for the session requesting the verification. When provided, Verify requests a device risk evaluation before sending the verification and returns its outcome in `risk_response`. Each value can be evaluated only once, so a new one is required for every request, including resends; a reused value is blocked. **This value should not contain PII.**
      * @return CreateVerificationOptions Options builder
      */
     public static function create(
@@ -53,10 +55,12 @@ abstract class VerificationOptions
         string $appHash = Values::NONE,
         string $templateSid = Values::NONE,
         string $templateCustomSubstitutions = Values::NONE,
+        string $templates = Values::NONE,
         string $deviceIp = Values::NONE,
         bool $enableSnaClientToken = Values::BOOL_NONE,
         string $riskCheck = Values::NONE,
-        string $tags = Values::NONE
+        string $tags = Values::NONE,
+        string $riskTelemetryId = Values::NONE
 
     ): CreateVerificationOptions
     {
@@ -73,10 +77,12 @@ abstract class VerificationOptions
             $appHash,
             $templateSid,
             $templateCustomSubstitutions,
+            $templates,
             $deviceIp,
             $enableSnaClientToken,
             $riskCheck,
-            $tags
+            $tags,
+            $riskTelemetryId
         );
     }
 
@@ -88,7 +94,7 @@ class CreateVerificationOptions extends Options
     {
     /**
      * @param string $customFriendlyName A custom user defined friendly name that overwrites the existing one in the verification message
-     * @param string $customMessage The text of a custom message to use for the verification.
+     * @param string $customMessage The text of a custom message to use for the verification [DEPRECATED].
      * @param string $sendDigits The digits to send after a phone call is answered, for example, to dial an extension. For more information, see the Programmable Voice documentation of [sendDigits](https://www.twilio.com/docs/voice/twiml/number#attributes-sendDigits).
      * @param string $locale Locale will automatically resolve based on phone number country code for SMS, WhatsApp, and call channel verifications. It will fallback to English or the template’s default translation if the selected translation is not available. This parameter will override the automatic locale resolution. [See supported languages and more information here](https://www.twilio.com/docs/verify/supported-languages).
      * @param string $customCode A pre-generated code to use for verification. The code can be between 4 and 10 characters, inclusive.
@@ -97,12 +103,14 @@ class CreateVerificationOptions extends Options
      * @param array $rateLimits The custom key-value pairs of Programmable Rate Limits. Keys correspond to `unique_name` fields defined when [creating your Rate Limit](https://www.twilio.com/docs/verify/api/service-rate-limits). Associated value pairs represent values in the request that you are rate limiting on. You may include multiple Rate Limit values in each request.
      * @param array $channelConfiguration [`email`](https://www.twilio.com/docs/verify/email) channel configuration in json format. The fields 'from' and 'from_name' are optional but if included the 'from' field must have a valid email address.
      * @param string $appHash Your [App Hash](https://developers.google.com/identity/sms-retriever/verify#computing_your_apps_hash_string) to be appended at the end of your verification SMS body. Applies only to SMS. Example SMS body: `<#> Your AppName verification code is: 1234 He42w354ol9`.
-     * @param string $templateSid The message [template](https://www.twilio.com/docs/verify/api/templates). If provided, will override the default template for the Service. SMS and Voice channels only.
+     * @param string $templateSid The message [template](https://www.twilio.com/docs/verify/api/templates). If provided, will override the default template for the Service. SMS and Voice channels only. If the `Templates` parameter is also provided, `Templates` takes precedence over this parameter.
      * @param string $templateCustomSubstitutions A stringified JSON object in which the keys are the template's special variables and the values are the variables substitutions.
+     * @param string $templates A stringified JSON array of template entries, ordered by preference. Each entry is an object with the following fields: `sid` (string, required, matching `^HJ[0-9a-fA-F]{32}$`) — the SID of the message [template](https://www.twilio.com/docs/verify/api/templates) to apply; and `substitutions` (object, optional) — a key-value map in which the keys are the template's special variables and the values are their substitution values. The array may contain up to 10 entries. If provided, `Templates` takes precedence over `TemplateSid` and `TemplateCustomSubstitutions`.
      * @param string $deviceIp Strongly encouraged if using the auto channel. The IP address of the client's device. If provided, it has to be a valid IPv4 or IPv6 address.
      * @param bool $enableSnaClientToken An optional Boolean value to indicate the requirement of sna client token in the SNA URL invocation response for added security. This token must match in the Verification Check request to confirm phone number verification.
      * @param string $riskCheck
-     * @param string $tags A string containing a JSON map of key value pairs of tags to be recorded as metadata for the message. The object may contain up to 10 tags. Keys and values can each be up to 128 characters in length.
+     * @param string $tags A string containing a JSON map of key value pairs of tags to be recorded as metadata for the message. The tags will also be included as part of the verification and message status event type payloads. The object may contain up to 10 tags. Keys and values can each be up to 128 characters in length. **This value should not contain PII.**
+     * @param string $riskTelemetryId The device telemetry identifier produced by the Twilio device fingerprinting SDK for the session requesting the verification. When provided, Verify requests a device risk evaluation before sending the verification and returns its outcome in `risk_response`. Each value can be evaluated only once, so a new one is required for every request, including resends; a reused value is blocked. **This value should not contain PII.**
      */
     public function __construct(
         
@@ -118,10 +126,12 @@ class CreateVerificationOptions extends Options
         string $appHash = Values::NONE,
         string $templateSid = Values::NONE,
         string $templateCustomSubstitutions = Values::NONE,
+        string $templates = Values::NONE,
         string $deviceIp = Values::NONE,
         bool $enableSnaClientToken = Values::BOOL_NONE,
         string $riskCheck = Values::NONE,
-        string $tags = Values::NONE
+        string $tags = Values::NONE,
+        string $riskTelemetryId = Values::NONE
 
     ) {
         $this->options['customFriendlyName'] = $customFriendlyName;
@@ -136,10 +146,12 @@ class CreateVerificationOptions extends Options
         $this->options['appHash'] = $appHash;
         $this->options['templateSid'] = $templateSid;
         $this->options['templateCustomSubstitutions'] = $templateCustomSubstitutions;
+        $this->options['templates'] = $templates;
         $this->options['deviceIp'] = $deviceIp;
         $this->options['enableSnaClientToken'] = $enableSnaClientToken;
         $this->options['riskCheck'] = $riskCheck;
         $this->options['tags'] = $tags;
+        $this->options['riskTelemetryId'] = $riskTelemetryId;
     }
 
     /**
@@ -155,9 +167,9 @@ class CreateVerificationOptions extends Options
     }
 
     /**
-     * The text of a custom message to use for the verification.
+     * The text of a custom message to use for the verification [DEPRECATED].
      *
-     * @param string $customMessage The text of a custom message to use for the verification.
+     * @param string $customMessage The text of a custom message to use for the verification [DEPRECATED].
      * @return $this Fluent Builder
      */
     public function setCustomMessage(string $customMessage): self
@@ -263,9 +275,9 @@ class CreateVerificationOptions extends Options
     }
 
     /**
-     * The message [template](https://www.twilio.com/docs/verify/api/templates). If provided, will override the default template for the Service. SMS and Voice channels only.
+     * The message [template](https://www.twilio.com/docs/verify/api/templates). If provided, will override the default template for the Service. SMS and Voice channels only. If the `Templates` parameter is also provided, `Templates` takes precedence over this parameter.
      *
-     * @param string $templateSid The message [template](https://www.twilio.com/docs/verify/api/templates). If provided, will override the default template for the Service. SMS and Voice channels only.
+     * @param string $templateSid The message [template](https://www.twilio.com/docs/verify/api/templates). If provided, will override the default template for the Service. SMS and Voice channels only. If the `Templates` parameter is also provided, `Templates` takes precedence over this parameter.
      * @return $this Fluent Builder
      */
     public function setTemplateSid(string $templateSid): self
@@ -283,6 +295,18 @@ class CreateVerificationOptions extends Options
     public function setTemplateCustomSubstitutions(string $templateCustomSubstitutions): self
     {
         $this->options['templateCustomSubstitutions'] = $templateCustomSubstitutions;
+        return $this;
+    }
+
+    /**
+     * A stringified JSON array of template entries, ordered by preference. Each entry is an object with the following fields: `sid` (string, required, matching `^HJ[0-9a-fA-F]{32}$`) — the SID of the message [template](https://www.twilio.com/docs/verify/api/templates) to apply; and `substitutions` (object, optional) — a key-value map in which the keys are the template's special variables and the values are their substitution values. The array may contain up to 10 entries. If provided, `Templates` takes precedence over `TemplateSid` and `TemplateCustomSubstitutions`.
+     *
+     * @param string $templates A stringified JSON array of template entries, ordered by preference. Each entry is an object with the following fields: `sid` (string, required, matching `^HJ[0-9a-fA-F]{32}$`) — the SID of the message [template](https://www.twilio.com/docs/verify/api/templates) to apply; and `substitutions` (object, optional) — a key-value map in which the keys are the template's special variables and the values are their substitution values. The array may contain up to 10 entries. If provided, `Templates` takes precedence over `TemplateSid` and `TemplateCustomSubstitutions`.
+     * @return $this Fluent Builder
+     */
+    public function setTemplates(string $templates): self
+    {
+        $this->options['templates'] = $templates;
         return $this;
     }
 
@@ -321,14 +345,26 @@ class CreateVerificationOptions extends Options
     }
 
     /**
-     * A string containing a JSON map of key value pairs of tags to be recorded as metadata for the message. The object may contain up to 10 tags. Keys and values can each be up to 128 characters in length.
+     * A string containing a JSON map of key value pairs of tags to be recorded as metadata for the message. The tags will also be included as part of the verification and message status event type payloads. The object may contain up to 10 tags. Keys and values can each be up to 128 characters in length. **This value should not contain PII.**
      *
-     * @param string $tags A string containing a JSON map of key value pairs of tags to be recorded as metadata for the message. The object may contain up to 10 tags. Keys and values can each be up to 128 characters in length.
+     * @param string $tags A string containing a JSON map of key value pairs of tags to be recorded as metadata for the message. The tags will also be included as part of the verification and message status event type payloads. The object may contain up to 10 tags. Keys and values can each be up to 128 characters in length. **This value should not contain PII.**
      * @return $this Fluent Builder
      */
     public function setTags(string $tags): self
     {
         $this->options['tags'] = $tags;
+        return $this;
+    }
+
+    /**
+     * The device telemetry identifier produced by the Twilio device fingerprinting SDK for the session requesting the verification. When provided, Verify requests a device risk evaluation before sending the verification and returns its outcome in `risk_response`. Each value can be evaluated only once, so a new one is required for every request, including resends; a reused value is blocked. **This value should not contain PII.**
+     *
+     * @param string $riskTelemetryId The device telemetry identifier produced by the Twilio device fingerprinting SDK for the session requesting the verification. When provided, Verify requests a device risk evaluation before sending the verification and returns its outcome in `risk_response`. Each value can be evaluated only once, so a new one is required for every request, including resends; a reused value is blocked. **This value should not contain PII.**
+     * @return $this Fluent Builder
+     */
+    public function setRiskTelemetryId(string $riskTelemetryId): self
+    {
+        $this->options['riskTelemetryId'] = $riskTelemetryId;
         return $this;
     }
 

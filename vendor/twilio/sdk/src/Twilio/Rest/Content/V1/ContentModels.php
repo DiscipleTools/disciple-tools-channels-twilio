@@ -116,6 +116,15 @@ abstract class ContentModels
      * @property string $id
      * @property string $code
      * @property string $webviewSize
+     * @property string $digitableLine
+     * @property string $latitude
+     * @property string $longitude
+     * @property string $label
+     * @property string $startTime RFC 3339 timestamp, for CALENDAR_EVENT (RCS only).
+     * @property string $endTime RFC 3339 timestamp, for CALENDAR_EVENT (RCS only).
+     * @property string $eventTitle
+     * @property string $eventDescription
+     * @property string $fallbackURL
     */
     public static function createCardAction(array $payload = []): CardAction
     {
@@ -236,6 +245,80 @@ abstract class ContentModels
     }
 
     /**
+     * @property string $type ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+     * @property string $code The Pix code string. Required with key and key_type when type is ORDER_DETAILS.
+     * @property string $key The Pix key value. Required with code and key_type when type is ORDER_DETAILS.
+     * @property string $keyType CPF, CNPJ, EMAIL, PHONE or EVP. Required with code and key when type is ORDER_DETAILS.
+     * @property string $status Order status, one of pending, processing, partially-shipped, shipped, completed or canceled. Required when type is ORDER_STATUS.
+    */
+    public static function createPayPix(array $payload = []): PayPix
+    {
+        return new PayPix($payload);
+    }
+
+    /**
+     * @property string $type ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+     * @property string $digitableLine The Boleto digitable line, copied to the clipboard when the user taps the Boleto button. Required when type is ORDER_DETAILS, and not allowed when type is ORDER_STATUS.
+     * @property string $status Order status, one of pending, processing, partially-shipped, shipped, completed or canceled. Required when type is ORDER_STATUS, and not allowed when type is ORDER_DETAILS.
+    */
+    public static function createPayBoleto(array $payload = []): PayBoleto
+    {
+        return new PayBoleto($payload);
+    }
+
+    /**
+     * @property string $type ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+     * @property string $uri The payment link, opened in the user's browser when they tap the button. Required when type is ORDER_DETAILS, and not allowed when type is ORDER_STATUS.
+     * @property string $status Order status, one of pending, processing, partially-shipped, shipped, completed or canceled. Required when type is ORDER_STATUS, and not allowed when type is ORDER_DETAILS.
+    */
+    public static function createPayPaymentLink(array $payload = []): PayPaymentLink
+    {
+        return new PayPaymentLink($payload);
+    }
+
+    /**
+     * @property string $lastFourDigits The last four digits of the card, shown to the user before they confirm the payment. Must be exactly 4 digits unless it contains a variable.
+     * @property string $credentialId The ID of the credential associated with the card, returned in the webhook sent to the merchant after the user confirms the payment.
+    */
+    public static function createPayOffsiteCardPay(array $payload = []): PayOffsiteCardPay
+    {
+        return new PayOffsiteCardPay($payload);
+    }
+
+    /**
+     * @property string $type OFFSITE_CARD_PAY. Variables are not supported.
+     * @property PayOffsiteCardPay $offsiteCardPay
+    */
+    public static function createPayPaymentOffsiteCard(array $payload = []): PayPaymentOffsiteCard
+    {
+        return new PayPaymentOffsiteCard($payload);
+    }
+
+    /**
+     * @property string $paymentId Unique identifier for the order or payment, provided by the business. Maximum 35 characters, using letters, digits, dot, underscore and hyphen.
+     * @property string $body Body text of the message. Maximum 1,024 characters.
+     * @property string $merchantName Name of the merchant, business or seller. Maximum 64 characters.
+     * @property string $merchantIdentifier Identifier of the merchant.
+     * @property string $countryCode ISO 3166-1 alpha-2 country code, for example BR.
+     * @property string $currencyCode ISO 4217 currency code, for example BRL.
+     * @property string $items A stringified array of items. Each item has label (maximum 60 characters), amount (not negative, up to 2 decimal places), and optionally id and quantity (not negative). For example \"[{\\\"label\\\":\\\"Apple\\\",\\\"amount\\\":\\\"3.00\\\",\\\"id\\\":\\\"apple\\\",\\\"quantity\\\":\\\"1\\\"}]\".
+     * @property string $paymentUrl An http or https payment URL.
+     * @property PayPix $pix
+     * @property PayBoleto $boleto
+     * @property PayPaymentLink $paymentLink
+     * @property PayPaymentOffsiteCard $paymentOffsiteCard
+     * @property string $orderExpiration Integer of at least 300 that sets when the order expires.
+     * @property string $orderExpirationDescription Text explaining when the order expires. Maximum 120 characters.
+     * @property string $subtotalAmount Total cost of the items.
+     * @property string $totalLabel Label for the total. Maximum 60 characters.
+     * @property string $totalAmount Total cost of the items and all fees.
+    */
+    public static function createTwilioPay(array $payload = []): TwilioPay
+    {
+        return new TwilioPay($payload);
+    }
+
+    /**
      * @property string $body
      * @property string $footer
      * @property string[] $media
@@ -293,6 +376,7 @@ abstract class ContentModels
      * @property TwilioCarousel $twilioCarousel
      * @property TwilioFlows $twilioFlows
      * @property TwilioSchedule $twilioSchedule
+     * @property TwilioPay $twilioPay
      * @property WhatsappCard $whatsappCard
      * @property WhatsappAuthentication $whatsappAuthentication
      * @property WhatsappFlows $whatsappFlows
@@ -344,8 +428,10 @@ class TwilioText implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
         return $jsonString;
     }
 }
@@ -371,8 +457,10 @@ class TwilioMedia implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'media' => $this->media
         ];
+        if (isset($this->media)) {
+            $jsonString['media'] = $this->media;
+        }
         if (isset($this->body)) {
             $jsonString['body'] = $this->body;
         }
@@ -410,9 +498,13 @@ class TwilioLocation implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'latitude' => $this->latitude,
-            'longitude' => $this->longitude
         ];
+        if (isset($this->latitude)) {
+            $jsonString['latitude'] = $this->latitude;
+        }
+        if (isset($this->longitude)) {
+            $jsonString['longitude'] = $this->longitude;
+        }
         if (isset($this->label)) {
             $jsonString['label'] = $this->label;
         }
@@ -450,9 +542,13 @@ class ListItem implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'id' => $this->id,
-            'item' => $this->item
         ];
+        if (isset($this->id)) {
+            $jsonString['id'] = $this->id;
+        }
+        if (isset($this->item)) {
+            $jsonString['item'] = $this->item;
+        }
         if (isset($this->description)) {
             $jsonString['description'] = $this->description;
         }
@@ -484,10 +580,16 @@ class TwilioListPicker implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body,
-            'button' => $this->button,
-            'items' => $this->items
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
+        if (isset($this->button)) {
+            $jsonString['button'] = $this->button;
+        }
+        if (isset($this->items)) {
+            $jsonString['items'] = $this->items;
+        }
         return $jsonString;
     }
 }
@@ -525,9 +627,13 @@ class CallToActionAction implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'type' => $this->type,
-            'title' => $this->title
         ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
+        if (isset($this->title)) {
+            $jsonString['title'] = $this->title;
+        }
         if (isset($this->url)) {
             $jsonString['url'] = $this->url;
         }
@@ -565,9 +671,13 @@ class TwilioCallToAction implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body,
-            'actions' => $this->actions
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
+        if (isset($this->actions)) {
+            $jsonString['actions'] = $this->actions;
+        }
         return $jsonString;
     }
 }
@@ -596,8 +706,10 @@ class QuickReplyAction implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'title' => $this->title
         ];
+        if (isset($this->title)) {
+            $jsonString['title'] = $this->title;
+        }
         if (isset($this->type)) {
             $jsonString['type'] = $this->type;
         }
@@ -629,9 +741,13 @@ class TwilioQuickReply implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body,
-            'actions' => $this->actions
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
+        if (isset($this->actions)) {
+            $jsonString['actions'] = $this->actions;
+        }
         return $jsonString;
     }
 }
@@ -646,6 +762,15 @@ class CardAction implements \JsonSerializable
      * @property string $id
      * @property string $code
      * @property string $webviewSize
+     * @property string $digitableLine
+     * @property string $latitude
+     * @property string $longitude
+     * @property string $label
+     * @property string $startTime RFC 3339 timestamp, for CALENDAR_EVENT (RCS only).
+     * @property string $endTime RFC 3339 timestamp, for CALENDAR_EVENT (RCS only).
+     * @property string $eventTitle
+     * @property string $eventDescription
+     * @property string $fallbackURL
     */
         protected $type;
         protected $title;
@@ -654,6 +779,15 @@ class CardAction implements \JsonSerializable
         protected $id;
         protected $code;
         protected $webviewSize;
+        protected $digitableLine;
+        protected $latitude;
+        protected $longitude;
+        protected $label;
+        protected $startTime;
+        protected $endTime;
+        protected $eventTitle;
+        protected $eventDescription;
+        protected $fallbackURL;
     public function __construct(array $payload = []) {
         $this->type = Values::array_get($payload, 'type');
         $this->title = Values::array_get($payload, 'title');
@@ -662,6 +796,15 @@ class CardAction implements \JsonSerializable
         $this->id = Values::array_get($payload, 'id');
         $this->code = Values::array_get($payload, 'code');
         $this->webviewSize = Values::array_get($payload, 'webview_size');
+        $this->digitableLine = Values::array_get($payload, 'digitable_line');
+        $this->latitude = Values::array_get($payload, 'latitude');
+        $this->longitude = Values::array_get($payload, 'longitude');
+        $this->label = Values::array_get($payload, 'label');
+        $this->startTime = Values::array_get($payload, 'startTime');
+        $this->endTime = Values::array_get($payload, 'endTime');
+        $this->eventTitle = Values::array_get($payload, 'eventTitle');
+        $this->eventDescription = Values::array_get($payload, 'eventDescription');
+        $this->fallbackURL = Values::array_get($payload, 'fallbackURL');
     }
 
     public function toArray(): array
@@ -672,9 +815,13 @@ class CardAction implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'type' => $this->type,
-            'title' => $this->title
         ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
+        if (isset($this->title)) {
+            $jsonString['title'] = $this->title;
+        }
         if (isset($this->url)) {
             $jsonString['url'] = $this->url;
         }
@@ -689,6 +836,33 @@ class CardAction implements \JsonSerializable
         }
         if (isset($this->webviewSize)) {
             $jsonString['webview_size'] = $this->webviewSize;
+        }
+        if (isset($this->digitableLine)) {
+            $jsonString['digitable_line'] = $this->digitableLine;
+        }
+        if (isset($this->latitude)) {
+            $jsonString['latitude'] = $this->latitude;
+        }
+        if (isset($this->longitude)) {
+            $jsonString['longitude'] = $this->longitude;
+        }
+        if (isset($this->label)) {
+            $jsonString['label'] = $this->label;
+        }
+        if (isset($this->startTime)) {
+            $jsonString['startTime'] = $this->startTime;
+        }
+        if (isset($this->endTime)) {
+            $jsonString['endTime'] = $this->endTime;
+        }
+        if (isset($this->eventTitle)) {
+            $jsonString['eventTitle'] = $this->eventTitle;
+        }
+        if (isset($this->eventDescription)) {
+            $jsonString['eventDescription'] = $this->eventDescription;
+        }
+        if (isset($this->fallbackURL)) {
+            $jsonString['fallbackURL'] = $this->fallbackURL;
         }
         return $jsonString;
     }
@@ -827,8 +1001,10 @@ class TwilioCatalog implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
         if (isset($this->title)) {
             $jsonString['title'] = $this->title;
         }
@@ -878,9 +1054,13 @@ class CarouselAction implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'type' => $this->type,
-            'title' => $this->title
         ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
+        if (isset($this->title)) {
+            $jsonString['title'] = $this->title;
+        }
         if (isset($this->url)) {
             $jsonString['url'] = $this->url;
         }
@@ -921,10 +1101,16 @@ class CarouselCard implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body,
-            'media' => $this->media,
-            'actions' => $this->actions
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
+        if (isset($this->media)) {
+            $jsonString['media'] = $this->media;
+        }
+        if (isset($this->actions)) {
+            $jsonString['actions'] = $this->actions;
+        }
         if (isset($this->title)) {
             $jsonString['title'] = $this->title;
         }
@@ -953,9 +1139,13 @@ class TwilioCarousel implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body,
-            'cards' => $this->cards
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
+        if (isset($this->cards)) {
+            $jsonString['cards'] = $this->cards;
+        }
         return $jsonString;
     }
 }
@@ -981,8 +1171,10 @@ class FlowsPageComponent implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'type' => $this->type
         ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
         if (isset($this->label)) {
             $jsonString['label'] = $this->label;
         }
@@ -1020,10 +1212,16 @@ class FlowsPage implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'id' => $this->id,
-            'title' => $this->title,
-            'layout' => $this->layout
         ];
+        if (isset($this->id)) {
+            $jsonString['id'] = $this->id;
+        }
+        if (isset($this->title)) {
+            $jsonString['title'] = $this->title;
+        }
+        if (isset($this->layout)) {
+            $jsonString['layout'] = $this->layout;
+        }
         if (isset($this->nextPageId)) {
             $jsonString['next_page_id'] = $this->nextPageId;
         }
@@ -1067,11 +1265,19 @@ class TwilioFlows implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body,
-            'button_text' => $this->buttonText,
-            'pages' => $this->pages,
-            'type' => $this->type
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
+        if (isset($this->buttonText)) {
+            $jsonString['button_text'] = $this->buttonText;
+        }
+        if (isset($this->pages)) {
+            $jsonString['pages'] = $this->pages;
+        }
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
         if (isset($this->subtitle)) {
             $jsonString['subtitle'] = $this->subtitle;
         }
@@ -1095,7 +1301,7 @@ class TwilioSchedule implements \JsonSerializable
     public function __construct(array $payload = []) {
         $this->id = Values::array_get($payload, 'id');
         $this->title = Values::array_get($payload, 'title');
-        $this->timeSlots = Values::array_get($payload, 'timeSlots');
+        $this->timeSlots = Values::array_get($payload, 'time_slots');
     }
 
     public function toArray(): array
@@ -1106,10 +1312,328 @@ class TwilioSchedule implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'id' => $this->id,
-            'title' => $this->title,
-            'timeSlots' => $this->timeSlots
         ];
+        if (isset($this->id)) {
+            $jsonString['id'] = $this->id;
+        }
+        if (isset($this->title)) {
+            $jsonString['title'] = $this->title;
+        }
+        if (isset($this->timeSlots)) {
+            $jsonString['time_slots'] = $this->timeSlots;
+        }
+        return $jsonString;
+    }
+}
+
+class PayPix implements \JsonSerializable
+{
+    /**
+     * @property string $type ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+     * @property string $code The Pix code string. Required with key and key_type when type is ORDER_DETAILS.
+     * @property string $key The Pix key value. Required with code and key_type when type is ORDER_DETAILS.
+     * @property string $keyType CPF, CNPJ, EMAIL, PHONE or EVP. Required with code and key when type is ORDER_DETAILS.
+     * @property string $status Order status, one of pending, processing, partially-shipped, shipped, completed or canceled. Required when type is ORDER_STATUS.
+    */
+        protected $type;
+        protected $code;
+        protected $key;
+        protected $keyType;
+        protected $status;
+    public function __construct(array $payload = []) {
+        $this->type = Values::array_get($payload, 'type');
+        $this->code = Values::array_get($payload, 'code');
+        $this->key = Values::array_get($payload, 'key');
+        $this->keyType = Values::array_get($payload, 'key_type');
+        $this->status = Values::array_get($payload, 'status');
+    }
+
+    public function toArray(): array
+    {
+        return $this->jsonSerialize();
+    }
+
+    public function jsonSerialize(): array
+    {
+        $jsonString = [
+        ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
+        if (isset($this->code)) {
+            $jsonString['code'] = $this->code;
+        }
+        if (isset($this->key)) {
+            $jsonString['key'] = $this->key;
+        }
+        if (isset($this->keyType)) {
+            $jsonString['key_type'] = $this->keyType;
+        }
+        if (isset($this->status)) {
+            $jsonString['status'] = $this->status;
+        }
+        return $jsonString;
+    }
+}
+
+class PayBoleto implements \JsonSerializable
+{
+    /**
+     * @property string $type ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+     * @property string $digitableLine The Boleto digitable line, copied to the clipboard when the user taps the Boleto button. Required when type is ORDER_DETAILS, and not allowed when type is ORDER_STATUS.
+     * @property string $status Order status, one of pending, processing, partially-shipped, shipped, completed or canceled. Required when type is ORDER_STATUS, and not allowed when type is ORDER_DETAILS.
+    */
+        protected $type;
+        protected $digitableLine;
+        protected $status;
+    public function __construct(array $payload = []) {
+        $this->type = Values::array_get($payload, 'type');
+        $this->digitableLine = Values::array_get($payload, 'digitable_line');
+        $this->status = Values::array_get($payload, 'status');
+    }
+
+    public function toArray(): array
+    {
+        return $this->jsonSerialize();
+    }
+
+    public function jsonSerialize(): array
+    {
+        $jsonString = [
+        ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
+        if (isset($this->digitableLine)) {
+            $jsonString['digitable_line'] = $this->digitableLine;
+        }
+        if (isset($this->status)) {
+            $jsonString['status'] = $this->status;
+        }
+        return $jsonString;
+    }
+}
+
+class PayPaymentLink implements \JsonSerializable
+{
+    /**
+     * @property string $type ORDER_DETAILS or ORDER_STATUS. Variables are not supported.
+     * @property string $uri The payment link, opened in the user's browser when they tap the button. Required when type is ORDER_DETAILS, and not allowed when type is ORDER_STATUS.
+     * @property string $status Order status, one of pending, processing, partially-shipped, shipped, completed or canceled. Required when type is ORDER_STATUS, and not allowed when type is ORDER_DETAILS.
+    */
+        protected $type;
+        protected $uri;
+        protected $status;
+    public function __construct(array $payload = []) {
+        $this->type = Values::array_get($payload, 'type');
+        $this->uri = Values::array_get($payload, 'uri');
+        $this->status = Values::array_get($payload, 'status');
+    }
+
+    public function toArray(): array
+    {
+        return $this->jsonSerialize();
+    }
+
+    public function jsonSerialize(): array
+    {
+        $jsonString = [
+        ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
+        if (isset($this->uri)) {
+            $jsonString['uri'] = $this->uri;
+        }
+        if (isset($this->status)) {
+            $jsonString['status'] = $this->status;
+        }
+        return $jsonString;
+    }
+}
+
+class PayOffsiteCardPay implements \JsonSerializable
+{
+    /**
+     * @property string $lastFourDigits The last four digits of the card, shown to the user before they confirm the payment. Must be exactly 4 digits unless it contains a variable.
+     * @property string $credentialId The ID of the credential associated with the card, returned in the webhook sent to the merchant after the user confirms the payment.
+    */
+        protected $lastFourDigits;
+        protected $credentialId;
+    public function __construct(array $payload = []) {
+        $this->lastFourDigits = Values::array_get($payload, 'last_four_digits');
+        $this->credentialId = Values::array_get($payload, 'credential_id');
+    }
+
+    public function toArray(): array
+    {
+        return $this->jsonSerialize();
+    }
+
+    public function jsonSerialize(): array
+    {
+        $jsonString = [
+        ];
+        if (isset($this->lastFourDigits)) {
+            $jsonString['last_four_digits'] = $this->lastFourDigits;
+        }
+        if (isset($this->credentialId)) {
+            $jsonString['credential_id'] = $this->credentialId;
+        }
+        return $jsonString;
+    }
+}
+
+class PayPaymentOffsiteCard implements \JsonSerializable
+{
+    /**
+     * @property string $type OFFSITE_CARD_PAY. Variables are not supported.
+     * @property PayOffsiteCardPay $offsiteCardPay
+    */
+        protected $type;
+        protected $offsiteCardPay;
+    public function __construct(array $payload = []) {
+        $this->type = Values::array_get($payload, 'type');
+        $this->offsiteCardPay = Values::array_get($payload, 'offsite_card_pay');
+    }
+
+    public function toArray(): array
+    {
+        return $this->jsonSerialize();
+    }
+
+    public function jsonSerialize(): array
+    {
+        $jsonString = [
+        ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
+        if (isset($this->offsiteCardPay)) {
+            $jsonString['offsite_card_pay'] = $this->offsiteCardPay;
+        }
+        return $jsonString;
+    }
+}
+
+class TwilioPay implements \JsonSerializable
+{
+    /**
+     * @property string $paymentId Unique identifier for the order or payment, provided by the business. Maximum 35 characters, using letters, digits, dot, underscore and hyphen.
+     * @property string $body Body text of the message. Maximum 1,024 characters.
+     * @property string $merchantName Name of the merchant, business or seller. Maximum 64 characters.
+     * @property string $merchantIdentifier Identifier of the merchant.
+     * @property string $countryCode ISO 3166-1 alpha-2 country code, for example BR.
+     * @property string $currencyCode ISO 4217 currency code, for example BRL.
+     * @property string $items A stringified array of items. Each item has label (maximum 60 characters), amount (not negative, up to 2 decimal places), and optionally id and quantity (not negative). For example \"[{\\\"label\\\":\\\"Apple\\\",\\\"amount\\\":\\\"3.00\\\",\\\"id\\\":\\\"apple\\\",\\\"quantity\\\":\\\"1\\\"}]\".
+     * @property string $paymentUrl An http or https payment URL.
+     * @property PayPix $pix
+     * @property PayBoleto $boleto
+     * @property PayPaymentLink $paymentLink
+     * @property PayPaymentOffsiteCard $paymentOffsiteCard
+     * @property string $orderExpiration Integer of at least 300 that sets when the order expires.
+     * @property string $orderExpirationDescription Text explaining when the order expires. Maximum 120 characters.
+     * @property string $subtotalAmount Total cost of the items.
+     * @property string $totalLabel Label for the total. Maximum 60 characters.
+     * @property string $totalAmount Total cost of the items and all fees.
+    */
+        protected $paymentId;
+        protected $body;
+        protected $merchantName;
+        protected $merchantIdentifier;
+        protected $countryCode;
+        protected $currencyCode;
+        protected $items;
+        protected $paymentUrl;
+        protected $pix;
+        protected $boleto;
+        protected $paymentLink;
+        protected $paymentOffsiteCard;
+        protected $orderExpiration;
+        protected $orderExpirationDescription;
+        protected $subtotalAmount;
+        protected $totalLabel;
+        protected $totalAmount;
+    public function __construct(array $payload = []) {
+        $this->paymentId = Values::array_get($payload, 'payment_id');
+        $this->body = Values::array_get($payload, 'body');
+        $this->merchantName = Values::array_get($payload, 'merchant_name');
+        $this->merchantIdentifier = Values::array_get($payload, 'merchant_identifier');
+        $this->countryCode = Values::array_get($payload, 'country_code');
+        $this->currencyCode = Values::array_get($payload, 'currency_code');
+        $this->items = Values::array_get($payload, 'items');
+        $this->paymentUrl = Values::array_get($payload, 'payment_url');
+        $this->pix = Values::array_get($payload, 'pix');
+        $this->boleto = Values::array_get($payload, 'boleto');
+        $this->paymentLink = Values::array_get($payload, 'payment_link');
+        $this->paymentOffsiteCard = Values::array_get($payload, 'payment_offsite_card');
+        $this->orderExpiration = Values::array_get($payload, 'order_expiration');
+        $this->orderExpirationDescription = Values::array_get($payload, 'order_expiration_description');
+        $this->subtotalAmount = Values::array_get($payload, 'subtotal_amount');
+        $this->totalLabel = Values::array_get($payload, 'total_label');
+        $this->totalAmount = Values::array_get($payload, 'total_amount');
+    }
+
+    public function toArray(): array
+    {
+        return $this->jsonSerialize();
+    }
+
+    public function jsonSerialize(): array
+    {
+        $jsonString = [
+        ];
+        if (isset($this->paymentId)) {
+            $jsonString['payment_id'] = $this->paymentId;
+        }
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
+        if (isset($this->merchantName)) {
+            $jsonString['merchant_name'] = $this->merchantName;
+        }
+        if (isset($this->countryCode)) {
+            $jsonString['country_code'] = $this->countryCode;
+        }
+        if (isset($this->currencyCode)) {
+            $jsonString['currency_code'] = $this->currencyCode;
+        }
+        if (isset($this->items)) {
+            $jsonString['items'] = $this->items;
+        }
+        if (isset($this->totalAmount)) {
+            $jsonString['total_amount'] = $this->totalAmount;
+        }
+        if (isset($this->merchantIdentifier)) {
+            $jsonString['merchant_identifier'] = $this->merchantIdentifier;
+        }
+        if (isset($this->paymentUrl)) {
+            $jsonString['payment_url'] = $this->paymentUrl;
+        }
+        if (isset($this->pix)) {
+            $jsonString['pix'] = $this->pix;
+        }
+        if (isset($this->boleto)) {
+            $jsonString['boleto'] = $this->boleto;
+        }
+        if (isset($this->paymentLink)) {
+            $jsonString['payment_link'] = $this->paymentLink;
+        }
+        if (isset($this->paymentOffsiteCard)) {
+            $jsonString['payment_offsite_card'] = $this->paymentOffsiteCard;
+        }
+        if (isset($this->orderExpiration)) {
+            $jsonString['order_expiration'] = $this->orderExpiration;
+        }
+        if (isset($this->orderExpirationDescription)) {
+            $jsonString['order_expiration_description'] = $this->orderExpirationDescription;
+        }
+        if (isset($this->subtotalAmount)) {
+            $jsonString['subtotal_amount'] = $this->subtotalAmount;
+        }
+        if (isset($this->totalLabel)) {
+            $jsonString['total_label'] = $this->totalLabel;
+        }
         return $jsonString;
     }
 }
@@ -1144,8 +1668,10 @@ class WhatsappCard implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
         if (isset($this->footer)) {
             $jsonString['footer'] = $this->footer;
         }
@@ -1183,9 +1709,13 @@ class AuthenticationAction implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'type' => $this->type,
-            'copy_code_text' => $this->copyCodeText
         ];
+        if (isset($this->type)) {
+            $jsonString['type'] = $this->type;
+        }
+        if (isset($this->copyCodeText)) {
+            $jsonString['copy_code_text'] = $this->copyCodeText;
+        }
         return $jsonString;
     }
 }
@@ -1214,8 +1744,10 @@ class WhatsappAuthentication implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'actions' => $this->actions
         ];
+        if (isset($this->actions)) {
+            $jsonString['actions'] = $this->actions;
+        }
         if (isset($this->addSecurityRecommendation)) {
             $jsonString['add_security_recommendation'] = $this->addSecurityRecommendation;
         }
@@ -1265,10 +1797,16 @@ class WhatsappFlows implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'body' => $this->body,
-            'button_text' => $this->buttonText,
-            'flow_id' => $this->flowId
         ];
+        if (isset($this->body)) {
+            $jsonString['body'] = $this->body;
+        }
+        if (isset($this->buttonText)) {
+            $jsonString['button_text'] = $this->buttonText;
+        }
+        if (isset($this->flowId)) {
+            $jsonString['flow_id'] = $this->flowId;
+        }
         if (isset($this->subtitle)) {
             $jsonString['subtitle'] = $this->subtitle;
         }
@@ -1302,6 +1840,7 @@ class Types implements \JsonSerializable
      * @property TwilioCarousel $twilioCarousel
      * @property TwilioFlows $twilioFlows
      * @property TwilioSchedule $twilioSchedule
+     * @property TwilioPay $twilioPay
      * @property WhatsappCard $whatsappCard
      * @property WhatsappAuthentication $whatsappAuthentication
      * @property WhatsappFlows $whatsappFlows
@@ -1317,6 +1856,7 @@ class Types implements \JsonSerializable
         protected $twilioCarousel;
         protected $twilioFlows;
         protected $twilioSchedule;
+        protected $twilioPay;
         protected $whatsappCard;
         protected $whatsappAuthentication;
         protected $whatsappFlows;
@@ -1332,6 +1872,7 @@ class Types implements \JsonSerializable
         $this->twilioCarousel = Values::array_get($payload, 'twilio/carousel');
         $this->twilioFlows = Values::array_get($payload, 'twilio/flows');
         $this->twilioSchedule = Values::array_get($payload, 'twilio/schedule');
+        $this->twilioPay = Values::array_get($payload, 'twilio/pay');
         $this->whatsappCard = Values::array_get($payload, 'whatsapp/card');
         $this->whatsappAuthentication = Values::array_get($payload, 'whatsapp/authentication');
         $this->whatsappFlows = Values::array_get($payload, 'whatsapp/flows');
@@ -1379,6 +1920,9 @@ class Types implements \JsonSerializable
         if (isset($this->twilioSchedule)) {
             $jsonString['twilio/schedule'] = $this->twilioSchedule;
         }
+        if (isset($this->twilioPay)) {
+            $jsonString['twilio/pay'] = $this->twilioPay;
+        }
         if (isset($this->whatsappCard)) {
             $jsonString['whatsapp/card'] = $this->whatsappCard;
         }
@@ -1419,9 +1963,13 @@ class ContentCreateRequest implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'language' => $this->language,
-            'types' => $this->types
         ];
+        if (isset($this->language)) {
+            $jsonString['language'] = $this->language;
+        }
+        if (isset($this->types)) {
+            $jsonString['types'] = $this->types;
+        }
         if (isset($this->friendlyName)) {
             $jsonString['friendly_name'] = $this->friendlyName;
         }
@@ -1459,8 +2007,10 @@ class ContentUpdateRequest implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $jsonString = [
-            'types' => $this->types
         ];
+        if (isset($this->types)) {
+            $jsonString['types'] = $this->types;
+        }
         if (isset($this->friendlyName)) {
             $jsonString['friendly_name'] = $this->friendlyName;
         }

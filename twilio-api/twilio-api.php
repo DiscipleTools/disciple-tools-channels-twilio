@@ -456,7 +456,7 @@ class Disciple_Tools_Twilio_API {
             $twilio = new Client( self::get_option( self::$option_twilio_sid ), self::get_option( self::$option_twilio_token ) );
 
             // Fetch available messaging service
-            $services = $twilio->messaging->v1->services->read( 20 );
+            $services = $twilio->messaging->v1->services->read( [], 20 );
 
             // Iterate over results
             if ( ! empty( $services ) ) {
