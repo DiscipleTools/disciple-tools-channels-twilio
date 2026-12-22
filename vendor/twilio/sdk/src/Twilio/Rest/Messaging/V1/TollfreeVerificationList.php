@@ -113,6 +113,34 @@ class TollfreeVerificationList extends ListResource
                 $options['businessContactPhone'],
             'ExternalReferenceId' =>
                 $options['externalReferenceId'],
+            'BusinessRegistrationNumber' =>
+                $options['businessRegistrationNumber'],
+            'BusinessRegistrationAuthority' =>
+                $options['businessRegistrationAuthority'],
+            'BusinessRegistrationCountry' =>
+                $options['businessRegistrationCountry'],
+            'BusinessType' =>
+                $options['businessType'],
+            'BusinessRegistrationPhoneNumber' =>
+                $options['businessRegistrationPhoneNumber'],
+            'DoingBusinessAs' =>
+                $options['doingBusinessAs'],
+            'OptInConfirmationMessage' =>
+                $options['optInConfirmationMessage'],
+            'HelpMessageSample' =>
+                $options['helpMessageSample'],
+            'PrivacyPolicyUrl' =>
+                $options['privacyPolicyUrl'],
+            'TermsAndConditionsUrl' =>
+                $options['termsAndConditionsUrl'],
+            'AgeGatedContent' =>
+                Serialize::booleanToString($options['ageGatedContent']),
+            'OptInKeywords' =>
+                Serialize::map($options['optInKeywords'], function ($e) { return $e; }),
+            'VettingProvider' =>
+                $options['vettingProvider'],
+            'VettingId' =>
+                $options['vettingId'],
         ]);
 
         $headers = Values::of(['Content-Type' => 'application/x-www-form-urlencoded', 'Accept' => 'application/json' ]);
@@ -201,6 +229,8 @@ class TollfreeVerificationList extends ListResource
                 $options['externalReferenceId'],
             'IncludeSubAccounts' =>
                 Serialize::booleanToString($options['includeSubAccounts']),
+            'TrustProductSid' =>
+                Serialize::map($options['trustProductSid'], function ($e) { return $e; }),
             'PageToken' => $pageToken,
             'Page' => $pageNumber,
             'PageSize' => $pageSize,
